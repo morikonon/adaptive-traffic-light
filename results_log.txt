@@ -1,0 +1,11 @@
+training + tuning done in 190s
+| Controller | Avg queue (veh) | Avg delay (s) | Throughput (veh/episode) | Switches | Blocked |
+|---|---|---|---|---|---|
+| Random | 69.08 | 152.47 | 222.6 | 119.8 | 69.6 |
+| Fixed-time (tuned) | 11.19 | 20.22 | 385.5 | 30.0 | 0.0 |
+| Actuated rule (tuned) | 5.44 | 9.82 | 391.8 | 43.4 | 0.0 |
+| Q-learning | 4.91 ± 0.14 | 8.88 ± 0.26 | 392.2 | 43.4 | 0.0 |
+balanced {'Random': 74.88, 'Fixed-time (tuned)': 7.98, 'Actuated rule (tuned)': 7.08, 'Q-learning': 5.85}
+ns_heavy {'Random': 54.93, 'Fixed-time (tuned)': 22.97, 'Actuated rule (tuned)': 5.21, 'Q-learning': 4.86}
+gamma ablation: {'0.9': 4.98, '0.0': 5.72, '0.99': 14.11}
+total 218s

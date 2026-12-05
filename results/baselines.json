@@ -1,0 +1,18 @@
+{
+  "fixed_time": {
+    "params": [
+      10,
+      10
+    ],
+    "tune_avg_queue": 10.941203703703703,
+    "grid": "g_ns, g_ew in 2..30"
+  },
+  "actuated": {
+    "params": [
+      3,
+      3
+    ],
+    "tune_avg_queue": 5.390555555555556,
+    "grid": "min_green in 0..15, margin in 0..10"
+  }
+}

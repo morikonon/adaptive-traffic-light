@@ -1,0 +1,101 @@
+"""Live visual demo: the same traffic hits three controllers side by side.
+
+    python demo.py                      # live window
+    python demo.py --save demo/demo.gif # record a GIF instead
+"""
+import argparse
+import json
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation, PillowWriter
+
+from traffic_env import TrafficIntersectionEnv, NS_GREEN
+from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy
+
+GAP = 0.65          # distance between queued cars
+ROAD = 1.0          # half-width of the box in the middle
+
+
+def load_controllers(seed):
+    with open("results/baselines.json") as f:
+        best = json.load(f)
+    agent = QLearningAgent()
+    agent.q = np.load(f"models/q_table_seed{seed}.npy")
+    return [("Fixed-time (tuned)", FixedTimePolicy(*best["fixed_time"]["params"])),
+            ("Actuated rule (tuned)", ActuatedPolicy(*best["actuated"]["params"])),
+            (f"Q-learning (seed {seed})", agent)]
+
+
+def car_positions(queues):
+    xs, ys = [], []
+    for lane, n in enumerate(queues):
+        d = ROAD + 0.4 + GAP * np.arange(n)
+        if lane == 0:   xs += [-0.35] * n; ys += list(d)        # N approach, heading south
+        elif lane == 1: xs += [0.35] * n;  ys += list(-d)       # S approach
+        elif lane == 2: xs += list(d);     ys += [0.35] * n     # E approach
+        else:           xs += list(-d);    ys += [-0.35] * n    # W approach
+    return xs, ys
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--episode-seed", type=int, default=500_000)
+    p.add_argument("--agent-seed", type=int, default=0)
+    p.add_argument("--steps", type=int, default=360)
+    p.add_argument("--save", default=None)
+    p.add_argument("--fps", type=int, default=12)
+    args = p.parse_args()
+
+    controllers = load_controllers(args.agent_seed)
+    envs = [TrafficIntersectionEnv() for _ in controllers]
+    obs = [env.reset(seed=args.episode_seed)[0] for env in envs]   # identical arrivals for every controller
+    totals = [0.0] * len(envs)
+
+    fig, axes = plt.subplots(1, len(envs), figsize=(4.2 * len(envs), 4.6))
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.86, bottom=0.02, wspace=0.05)
+    span = ROAD + 0.4 + GAP * 14      # queues longer than 14 cars run off the panel
+    artists = []
+    for ax, (name, _) in zip(axes, controllers):
+        ax.set_xlim(-span, span); ax.set_ylim(-span, span); ax.set_aspect("equal"); ax.axis("off")
+        ax.add_patch(plt.Rectangle((-ROAD, -span), 2 * ROAD, 2 * span, color="#d9d9d9"))
+        ax.add_patch(plt.Rectangle((-span, -ROAD), 2 * span, 2 * ROAD, color="#d9d9d9"))
+        ns_light = plt.Circle((-ROAD - 0.9, ROAD + 0.9), 0.6)
+        ew_light = plt.Circle((ROAD + 0.9, ROAD + 0.9), 0.6)
+        ax.add_patch(ns_light); ax.add_patch(ew_light)
+        ax.text(-ROAD - 0.9, ROAD + 1.8, "N-S", ha="center", fontsize=9)
+        ax.text(ROAD + 0.9, ROAD + 1.8, "E-W", ha="center", fontsize=9)
+        cars = ax.scatter([], [], s=24, marker="s", color="#1f4e79")
+        ax.set_title(name, fontsize=12, fontweight="bold")
+        info = ax.text(0, -span + 0.5, "", ha="center", va="bottom", fontsize=10, family="monospace")
+        artists.append((ns_light, ew_light, cars, info))
+    clock = fig.suptitle("")
+
+    def colour(green, yellow):
+        return "#f2b705" if yellow else ("#2ca02c" if green else "#d62728")
+
+    def update(t):
+        for i, ((_, ctrl), env) in enumerate(zip(controllers, envs)):
+            obs[i], reward, *_ = env.step(ctrl.act(obs[i]))
+            totals[i] += -reward
+            q, phase, yellow = obs[i][:4], obs[i][4], obs[i][5] > 0
+            ns_light, ew_light, cars, info = artists[i]
+            ns_light.set_color(colour(phase == NS_GREEN, yellow))
+            ew_light.set_color(colour(phase != NS_GREEN, yellow))
+            xs, ys = car_positions(q)
+            cars.set_offsets(np.c_[xs, ys] if xs else np.empty((0, 2)))
+            info.set_text(f"queue now {q.sum():3d}   avg queue {totals[i] / (t + 1):5.2f}")
+        rush = "N-S rush" if t < envs[0].horizon // 2 else "E-W rush"
+        clock.set_text(f"time {2 * (t + 1):4d} s   ({rush})   same random arrivals in all three")
+        return []
+
+    anim = FuncAnimation(fig, update, frames=args.steps, interval=1000 / args.fps, repeat=False)
+    if args.save:
+        anim.save(args.save, writer=PillowWriter(fps=args.fps), dpi=75)
+        print("saved", args.save, "final avg queues:", [round(x / args.steps, 2) for x in totals])
+    else:
+        plt.show()
+
+
+if __name__ == "__main__":
+    main()

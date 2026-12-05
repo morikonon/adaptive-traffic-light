@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+report/report.html
+presentation/slides.html
+presentation/demo_frame.png
