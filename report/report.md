@@ -1,6 +1,6 @@
 # Adaptive Traffic Light Control with Q-learning
 
-**Mukhamedali Daniyaruly · 23B031269 · CSCI3235 Reinforcement Learning · Endterm project (individual)**
+**CSCI3235 Reinforcement Learning · Endterm project · Team: Suleimen Madi (23B030398) · Zhaxybayev Aibar (23B030353) · Tursynkhan Alikhan (23B030407) · Mukhamedali Daniyaruly (23B031269)**
 
 ## 1. Problem and why RL fits
 
@@ -79,8 +79,15 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 * **Statistics.** The baselines are deterministic given the traffic, so their only variability is over episodes. Q-learning's variability across seeds is small (std 0.14), but 10 seeds and 100 episodes are still a finite sample.
 * **Improvements.** Multi-intersection control (multi-agent RL), DQN or PPO with continuous features, a reward that also penalises maximum waiting time (fairness), and min/max green constraints for safety.
 
-## 7. AI use and contribution
+## 7. Team contribution and AI use
 
-**AI use.** I used Claude Code (Anthropic) as a coding assistant. I provided the assignment and set the requirements (a simple, explainable algorithm, at least three seeds, reproducibility, the required report sections). It proposed the traffic-light topic, implemented the environment, agents and experiments, and drafted the report. I reviewed the results and asked for re-checks and corrections. All numbers come from the submitted code.
+| Member | Student ID | Contribution |
+|---|---|---|
+| Suleimen Madi | 23B030398 | Problem formulation and MDP design: environment (`traffic_env.py`), demand scenarios, unit tests |
+| Zhaxybayev Aibar | 23B030353 | Baselines: fixed-time and actuated controllers, grid-search tuning, evaluation protocol |
+| Tursynkhan Alikhan | 23B030407 | Results analysis: figures, generalisation and γ experiments, report and slides |
+| Mukhamedali Daniyaruly | 23B031269 | Q-learning agent and training, multi-seed experiment pipeline, reproducibility, live demo |
 
-**Contribution.** Individual project. Mukhamedali Daniyaruly is responsible for every part, with the AI assistance described above.
+All four members reviewed the whole project and can explain every part of it for the final defence.
+
+**AI use.** We used Claude Code (Anthropic) as a coding assistant to help implement the code and draft the report. The team set the requirements, reviewed and checked the results, and can explain every part of the project. All numbers come from the submitted code.

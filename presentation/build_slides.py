@@ -14,7 +14,15 @@ fig = lambda name: f"file://{ROOT}/figures/{name}"
 slides = [
     f"""<div class="title"><h1>Adaptive Traffic Light Control<br>with Q-learning</h1>
     <p class="sub">CSCI3235 Reinforcement Learning · Endterm / Final project</p>
-    <p>Mukhamedali Daniyaruly · 23B031269</p></div>""",
+    <p>Suleimen Madi · Zhaxybayev Aibar · Tursynkhan Alikhan · Mukhamedali Daniyaruly</p></div>""",
+
+    """<h2>Team and roles</h2><table class="res">
+    <tr><th>Member</th><th>Responsible for</th><th>Presents</th></tr>
+    <tr><td>Suleimen Madi</td><td>Problem formulation, MDP and environment, tests</td><td>Problem · MDP</td></tr>
+    <tr><td>Zhaxybayev Aibar</td><td>Baselines, grid-search tuning, evaluation protocol</td><td>Algorithm and baselines</td></tr>
+    <tr><td>Tursynkhan Alikhan</td><td>Figures, generalisation and γ experiments, report and slides</td><td>Learned policy · robustness · limitations</td></tr>
+    <tr><td>Mukhamedali Daniyaruly</td><td>Q-learning agent and training, experiment pipeline, live demo</td><td>Results · learning curve · live demo</td></tr></table>
+    <p class="note">All four members reviewed the whole project and can answer questions on any part</p>""",
 
     """<h2>Problem: when should the light switch?</h2>
     <div class="cols"><div><ul>
