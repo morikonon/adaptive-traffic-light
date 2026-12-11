@@ -15,6 +15,10 @@ from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy
 
 GAP = 0.65          # distance between queued cars
 ROAD = 1.0          # half-width of the box in the middle
+LANE = 0.35         # offset of a lane from the road centre line
+# for lanes N, S, E, W: direction in which the queue grows away from the box, and the lane offset
+QUEUE_DIRECTION = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+LANE_OFFSET = [(-LANE, 0), (LANE, 0), (0, LANE), (0, -LANE)]
 
 
 def load_controllers(seed):
@@ -28,14 +32,11 @@ def load_controllers(seed):
 
 
 def car_positions(queues):
-    xs, ys = [], []
-    for lane, n in enumerate(queues):
-        d = ROAD + 0.4 + GAP * np.arange(n)
-        if lane == 0:   xs += [-0.35] * n; ys += list(d)        # N approach, heading south
-        elif lane == 1: xs += [0.35] * n;  ys += list(-d)       # S approach
-        elif lane == 2: xs += list(d);     ys += [0.35] * n     # E approach
-        else:           xs += list(-d);    ys += [-0.35] * n    # W approach
-    return xs, ys
+    points = []
+    for n, (dx, dy), (ox, oy) in zip(queues, QUEUE_DIRECTION, LANE_OFFSET):
+        distance = ROAD + 0.4 + GAP * np.arange(n)
+        points.append(np.c_[ox + dx * distance, oy + dy * distance])
+    return np.concatenate(points)
 
 
 def main():
@@ -82,8 +83,7 @@ def main():
             ns_light, ew_light, cars, info = artists[i]
             ns_light.set_color(colour(phase == NS_GREEN, yellow))
             ew_light.set_color(colour(phase != NS_GREEN, yellow))
-            xs, ys = car_positions(q)
-            cars.set_offsets(np.c_[xs, ys] if xs else np.empty((0, 2)))
+            cars.set_offsets(car_positions(q))
             info.set_text(f"queue now {q.sum():3d}   avg queue {totals[i] / (t + 1):5.2f}")
         rush = "N-S rush" if t < envs[0].horizon // 2 else "E-W rush"
         clock.set_text(f"time {2 * (t + 1):4d} s   ({rush})   same random arrivals in all three")
