@@ -40,7 +40,7 @@ slides = [
     <tr><th>State</th><td>queue on green axis (9 bins) × queue on red axis (9) × phase (2) × yellow (2) × green time (5) = <b>1,620 states</b></td></tr>
     <tr><th>Actions</th><td>0 = keep, 1 = switch (ignored during yellow)</td></tr>
     <tr><th>Transitions</th><td>Arrivals: Bernoulli per lane per step, p = 0.40 (rush) / 0.15 (light), flips halfway<br>Green lane serves 1 car / step · switch → 2 steps yellow · queue cap 30</td></tr>
-    <tr><th>Reward</th><td><b>r = − (cars waiting)</b> → return = total waiting time (Little's law ⇒ average delay)</td></tr>
+    <tr><th>Reward</th><td><b>r = − (cars waiting)</b> → return = − total waiting time within the episode</td></tr>
     <tr><th>Episode</th><td>360 steps = 12 min, <b>truncated</b> (time limit), not terminated → still bootstrap</td></tr></table>""",
 
     """<h2>Algorithm: tabular Q-learning</h2>
@@ -58,7 +58,7 @@ slides = [
 
     f"""<h2>Results on 100 held-out episodes</h2>
     <div class="cols"><div style="flex:1.1"><table class="res">
-    <tr><th>Controller</th><th>Avg queue</th><th>Avg delay</th></tr>
+    <tr><th>Controller</th><th>Avg queue</th><th>Waiting / admitted car</th></tr>
     <tr><td>Random</td><td>{M['Random']['mean']['avg_queue']:.1f}</td><td>{M['Random']['mean']['avg_delay_s']:.0f} s</td></tr>
     <tr><td>Fixed-time (tuned)</td><td>{f['mean']['avg_queue']:.2f}</td><td>{f['mean']['avg_delay_s']:.1f} s</td></tr>
     <tr><td>Actuated rule (tuned)</td><td>{a['mean']['avg_queue']:.2f}</td><td>{a['mean']['avg_delay_s']:.1f} s</td></tr>
@@ -66,7 +66,8 @@ slides = [
     <div><ul><li><b>−56 %</b> delay vs fixed-time, <b>−9.6 %</b> vs actuated rule</li>
     <li>All 10 seeds beat the actuated rule</li>
     <li>Wins 94 / 100 paired episodes</li>
-    <li>Same throughput and same number of switches: the gain is <b>when</b> it switches</li></ul></div></div>""",
+    <li>Same number of switches (43.4): the gain is <b>when</b> it switches</li>
+    <li>~5.5 cars still queued at the 12-min cutoff; they count only the waiting observed so far</li></ul></div></div>""",
 
     f"""<h2>Delay and its spread over the 100 episodes</h2><img class="big" src="{fig('fig2_comparison.png')}">
     <p class="note">Error bar = std over 10 training seeds · boxes = spread over episodes (same traffic for every controller)</p>""",
@@ -78,6 +79,10 @@ slides = [
     <p class="note">Keep green while the green lanes still have cars; switch once they are (almost) empty and the other side waits
     → close to <b>exhaustive service</b>, which avoids paying the 4 s yellow too early</p>""",
 
+    f"""<h2>Decision moment: the rule switches, the agent keeps green</h2><img class="big" src="{fig('fig6_decision_moment.png')}">
+    <p class="note">Switching costs 4 s of clearance in which nobody moves. The agent first serves the cars already on green,
+    then pays the 4 s when fewer cars wait. In the live demo the Q-learning panel flags these moments.</p>""",
+
     f"""<h2>One episode: the demand flip</h2><img class="big" src="{fig('fig3_episode_timeline.png')}">""",
 
     f"""<h2>Robustness and the discount factor</h2><img class="big" src="{fig('fig5_robustness_gamma.png')}">
@@ -87,6 +92,7 @@ slides = [
     """<h2>Limitations and next steps</h2><div class="cols"><div><h3>Limitations</h3><ul>
     <li>Simplified simulator: 1 intersection, no turns or pedestrians</li>
     <li>Hand-made state bins; rare states poorly learned</li>
+    <li>State hides the demand regime: same queues, different future arrivals before / after the flip</li>
     <li>Trained on one demand pattern</li>
     <li>Baselines only as good as their grid search</li></ul></div>
     <div><h3>Next steps</h3><ul>

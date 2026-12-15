@@ -86,7 +86,8 @@ def run_episode(env, policy, seed, epsilon=0.0, learn=False):
     return {
         "return": total_reward,
         "avg_queue": -total_reward / steps,
-        # Little's law: vehicle-steps spent queuing / vehicles served, x 2 s per step
+        # waiting accumulated within the episode per admitted vehicle (2 s per step); cars still
+        # queued at the cutoff contribute only the waiting observed so far
         "avg_delay_s": 2.0 * -total_reward / max(arrived, 1),
         "throughput": departed,
         "blocked": blocked,

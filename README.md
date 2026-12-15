@@ -11,12 +11,14 @@ and is compared against the controllers used in practice: a fixed-time plan and 
 
 All controllers face **exactly the same traffic** on 100 held-out episodes. Q-learning is trained with 10 independent seeds.
 
-| Controller | Avg queue (vehicles) | Avg delay per vehicle |
+| Controller | Avg queue (vehicles) | Avg waiting per admitted vehicle |
 |---|---|---|
 | Random | 69.08 | 152.5 s |
 | Fixed-time, tuned by grid search | 11.19 | 20.2 s |
 | Actuated rule, tuned by grid search | 5.44 | 9.8 s |
 | **Q-learning** (mean ± std, 10 seeds) | **4.91 ± 0.14** | **8.88 ± 0.26 s** |
+
+*Waiting per admitted vehicle* is the waiting time accumulated within the 12-minute episode, divided by the cars that entered a queue. Cars still queued at the cutoff (about 5.5 per episode for Q-learning, 5.7 for the actuated rule, 12 for fixed-time) count only the waiting observed so far.
 
 - **−56 %** average delay compared with the tuned fixed-time plan, and **−9.6 %** compared with the tuned actuated rule.
 - **All 10 seeds** beat the actuated rule. In a paired comparison Q-learning wins **94 of 100 episodes**.
@@ -38,7 +40,7 @@ Demand changes halfway through each 12-minute episode: North-South rush first, t
 | **State** | queue on the green axis, queue on the red axis (9 bins each), phase, yellow flag, time since green (5 bins). This gives 1,620 states |
 | **Actions** | 0 = keep, 1 = switch (ignored while yellow) |
 | **Transitions** | Bernoulli arrivals per lane (p = 0.40 rush / 0.15 light). A green lane serves 1 car per step. A switch costs 2 yellow steps. Queues are capped at 30 |
-| **Reward** | − number of cars waiting, so the return is total waiting time (proportional to average delay by Little's law) |
+| **Reward** | − number of cars waiting, so the return is minus the total waiting time within the episode |
 | **Episode** | 360 steps, **truncated** by a time limit. It is never terminated, so the Q-target still bootstraps at the end |
 
 Q-learning settings: α = 0.1, γ = 0.9, ε decays linearly from 1.0 to 0.05 over the first 1,500 of 3,000 episodes.
@@ -60,6 +62,7 @@ pip install -r requirements.txt
 | `python demo.py` | live demo window: fixed-time vs actuated rule vs Q-learning | 30 s |
 | `python run_experiments.py` | tunes baselines, trains 10 agents and the γ ablation, evaluates everything | ~4 min (8 cores) |
 | `python make_figures.py` | redraws `figures/` from the saved results | ~10 s |
+| `python decision_moment.py` | finds where the agent keeps green but the rule would switch, and estimates the cost of each choice (fig6) | ~1 min |
 
 The trained Q-tables and all results are already included, so `demo.py` and `make_figures.py` work without retraining.
 
@@ -75,6 +78,7 @@ traffic_env.py        intersection MDP as a Gymnasium environment
 agents.py             state discretisation, Q-learning, fixed-time / actuated / random baselines
 run_experiments.py    full experiment; every setting is in CONFIG
 make_figures.py       report figures
+decision_moment.py    keep-vs-switch analysis at the moments the agent and the rule disagree
 demo.py               live visual demonstration
 tests.py              sanity checks
 results/              results.json (every number, per seed and per episode), results_table.md, baselines.json
@@ -109,6 +113,7 @@ demo/demo.gif         recorded demo (backup)
 
 - **Simulator.** It is simplified: one intersection, two phases, no turning traffic or pedestrians.
 - **State bins.** They are hand-made. Rare states such as very long queues are poorly learned.
+- **Hidden demand regime.** The state has no time or arrival-rate feature, so the same queues mean different future arrivals before and after the demand flip. The task is partially observable, and the agent learns one action averaged over both regimes.
 - **Training demand.** The agent is trained on one demand pattern; much heavier or irregular traffic is untested.
 - **Baselines.** They are only as strong as their search grids.
 - **Next steps.** SUMO simulation, DQN or PPO on raw queues, and several intersections (multi-agent RL).

@@ -16,7 +16,7 @@ RL fits this problem for three reasons. First, every decision has a **delayed ef
 | **State** (agent) | discretised to 9 × 9 × 2 × 2 × 5 = **1,620** states. The dimensions are: queue on the green axis (two lanes, 9 bins: 0, 1–2, 3–4, 5–7, 8–11, 12–16, 17–23, 24–31, 32+), queue on the red axis (same bins), phase, yellow flag and green time (0–2, 3–5, 6–9, 10–14, 15+ steps) |
 | **Actions** | 0 = keep the current green, 1 = switch (ignored during yellow) |
 | **Transitions** | Each lane gets a car with probability p per step, with **N-S p = 0.40 and E-W p = 0.15** in the first half and swapped in the second. Each green lane discharges 1 car per step. A switch gives 2 steps (4 s) of yellow with no discharge. Queues are capped at 30 cars per lane, and blocked cars are counted |
-| **Reward** | **r = −(total cars waiting)** after each step. The return is the total vehicle-time spent waiting, which by Little's law is proportional to average delay per vehicle |
+| **Reward** | **r = −(total cars waiting)** after each step. The return is minus the total vehicle-time spent waiting within the episode |
 | **Termination** | No terminal state. An episode is **truncated** after 360 steps (12 min). Because the time limit is not a true end, the Q-learning target still bootstraps at truncation |
 
 The environment follows the Gymnasium API (`reset`, `step` → obs, reward, terminated, truncated, info), and 8 unit tests check discharge, yellow loss, the queue cap and the truncation handling.
@@ -40,9 +40,11 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 * **Extra tests.** The trained agents are evaluated on two demand patterns **they never saw**, and a γ ablation (0, 0.9, 0.99) is run on 5 seeds each.
 * **Runtime and reproducibility.** The whole experiment runs in about 4 minutes on an 8-core laptop CPU and reproduces `results.json` exactly.
 
+**Delay metric.** *Average delay* is the waiting time accumulated within the episode per admitted vehicle: total vehicle-seconds spent in queues ÷ number of cars that entered a queue. A car still queued at the 12-minute cutoff contributes only the waiting observed so far, so the metric slightly favours controllers that leave cars behind; this is why the residual queue at the cutoff is reported too.
+
 ## 5. Results
 
-| Controller (100 held-out episodes) | Avg queue (vehicles) | Avg delay per vehicle (s) | Served cars / episode | Switches |
+| Controller (100 held-out episodes) | Avg queue (vehicles) | Avg waiting per admitted vehicle (s) | Served cars / episode | Switches |
 |---|---|---|---|---|
 | Random | 69.08 | 152.5 | 222.6 | 119.8 |
 | Fixed-time (tuned) | 11.19 | 20.2 | 385.5 | 30.0 |
@@ -55,7 +57,7 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 * **Q-learning reduces average delay by 56 %** vs the tuned fixed-time plan and by **9.6 %** vs the tuned actuated rule.
 * **All 10 seeds beat the actuated rule**: the worst seed has a queue of 5.23, against 5.44 for the rule.
 * In a paired comparison on the same traffic, Q-learning wins **94 of 100 episodes**. The mean gap is 0.53 ± 0.09 cars (95 % CI).
-* Throughput is the same for both controllers (all cars are served) and so is the number of switches (43.4). The gain comes only from **when** the light switches.
+* Not every car is served: of 397.5 cars arriving per episode, Q-learning serves 392.1 and the actuated rule 391.8, so about 5.5 and 5.7 cars are still queued at the cutoff (fixed-time: 12.0). Both adaptive controllers switch equally often (43.4 times), so the gain comes from **when** the light switches.
 * **Training (Fig. 1).** The greedy policy beats fixed-time after about 1,100 episodes and the actuated rule after about 1,700. It is flat from 1,800 episodes on. The bump at about 1,300 episodes, while ε is still high, shows that learning is not monotonic.
 
 <img class="wide" src="../figures/fig3_episode_timeline.png">
@@ -74,6 +76,7 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 
 * **Simplified simulator.** There is one intersection, two phases, no turning movements or pedestrians, one car per lane per step and Bernoulli arrivals. A next step would be a microscopic simulator such as SUMO.
 * **Hand-made discretisation.** The bins were designed by hand. Queues within a bin look the same to the agent, and rare states (e.g. very long queues) are poorly learned. Fig. 4 shows only the reached states for this reason. DQN on raw queues would remove the bins.
+* **The state does not show the demand regime.** The same queue observation implies different future arrivals before the flip (N-S rush, p = 0.40 on N-S) and after it (p = 0.40 on E-W). For example, 3 cars on a green N-S axis will be refilled quickly before the flip but not after it. The table cannot tell these apart, so the problem is partially observable and Q-learning learns one action per state, averaged over both regimes. Adding the episode half, or a recent arrival-rate estimate, to the state would remove this aliasing.
 * **Fixed demand model.** The agent is trained on one demand pattern. It transferred to two others here, but much heavier or more irregular traffic was not tested.
 * **Tuning budget.** The comparison is fair only within the grids searched. A richer actuated rule (e.g. max-pressure or gap-out logic) might close the 10 % gap.
 * **Statistics.** The baselines are deterministic given the traffic, so their only variability is over episodes. Q-learning's variability across seeds is small (std 0.14), but 10 seeds and 100 episodes are still a finite sample.
