@@ -1,7 +1,11 @@
 """Live visual demo: the same traffic hits three controllers side by side.
 
     python demo.py                      # live window
+    python demo.py --fps 4              # slower, to point at single decisions
     python demo.py --save demo/demo.gif # record a GIF instead
+
+The Q-learning panel flags every moment where the tuned actuated rule, in the agent's own state,
+would switch while the agent keeps the green.
 """
 import argparse
 import json
@@ -10,7 +14,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-from traffic_env import TrafficIntersectionEnv, NS_GREEN
+from traffic_env import TrafficIntersectionEnv, NS_GREEN, KEEP, SWITCH
 from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy
 
 GAP = 0.65          # distance between queued cars
@@ -71,11 +75,20 @@ def main():
         info = ax.text(0, -span + 0.5, "", ha="center", va="bottom", fontsize=10, family="monospace")
         artists.append((ns_light, ew_light, cars, info))
     clock = fig.suptitle("")
+    note = axes[-1].text(0, span - 0.3, "", ha="center", va="top", fontsize=10, color="#b35900", fontweight="bold")
+    rule, agent_obs = controllers[1][1], lambda: obs[-1]
+    hold = [0]
 
     def colour(green, yellow):
         return "#f2b705" if yellow else ("#2ca02c" if green else "#d62728")
 
     def update(t):
+        # in the agent's own state: would the actuated rule switch while the agent keeps the green?
+        o = agent_obs()
+        if o[5] == 0 and rule.act(o) == SWITCH and controllers[-1][1].act(o) == KEEP:
+            hold[0] = 8
+        note.set_text("rule would SWITCH here,\nQ-learning keeps green" if hold[0] > 0 else "")
+        hold[0] -= 1
         for i, ((_, ctrl), env) in enumerate(zip(controllers, envs)):
             obs[i], reward, *_ = env.step(ctrl.act(obs[i]))
             totals[i] += -reward
