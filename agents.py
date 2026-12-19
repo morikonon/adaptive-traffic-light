@@ -17,20 +17,26 @@ def discretize(obs):
 
 
 class QLearningAgent:
+    state_shape = STATE_SHAPE
+
     def __init__(self, alpha=0.1, gamma=0.95, seed=0):
-        self.q = np.zeros(STATE_SHAPE + (2,))
+        self.q = np.zeros(self.state_shape + (2,))
         self.alpha, self.gamma = alpha, gamma
         self.rng = np.random.default_rng(seed)
+
+    @staticmethod
+    def state(obs):
+        return discretize(obs)
 
     def act(self, obs, epsilon=0.0):
         if self.rng.random() < epsilon:
             return int(self.rng.integers(2))
-        q = self.q[discretize(obs)]
+        q = self.q[self.state(obs)]
         # ties (e.g. unvisited states) are broken towards KEEP so the greedy policy is deterministic
         return int(np.argmax(q))
 
     def update(self, obs, action, reward, next_obs, terminated):
-        s, s2 = discretize(obs), discretize(next_obs)
+        s, s2 = self.state(obs), self.state(next_obs)
         # the time limit is a truncation, not a real terminal state, so we still bootstrap there
         target = reward if terminated else reward + self.gamma * self.q[s2].max()
         self.q[s + (action,)] += self.alpha * (target - self.q[s + (action,)])
@@ -95,7 +101,7 @@ def run_episode(env, policy, seed, epsilon=0.0, learn=False):
     }
 
 
-def evaluate(policy, seeds, demand="rush_flip"):
-    env = TrafficIntersectionEnv(demand=demand)
+def evaluate(policy, seeds, demand="rush_flip", env_cls=TrafficIntersectionEnv):
+    env = env_cls(demand=demand)
     runs = [run_episode(env, policy, s) for s in seeds]
     return {k: float(np.mean([r[k] for r in runs])) for k in runs[0]}

@@ -39,18 +39,19 @@ def epsilon_at(episode):
     return max(c["epsilon_end"], c["epsilon_start"] - (c["epsilon_start"] - c["epsilon_end"]) * episode / decay_episodes)
 
 
-def train_q(seed, gamma=CONFIG["gamma"], record_curve=True):
+def train_q(seed, gamma=CONFIG["gamma"], record_curve=True,
+            env_cls=TrafficIntersectionEnv, agent_cls=QLearningAgent):
     """Train one Q-learning agent; returns its Q-table and the greedy learning curve."""
     c = CONFIG
-    env = TrafficIntersectionEnv(demand=c["demand"])
-    agent = QLearningAgent(alpha=c["alpha"], gamma=gamma, seed=seed)
+    env = env_cls(demand=c["demand"])
+    agent = agent_cls(alpha=c["alpha"], gamma=gamma, seed=seed)
     curve = []
     for episode in range(c["episodes"]):
         # training traffic never overlaps with the tuning or evaluation episodes
         traffic_seed = 10_000_000 * (seed + 1) + episode
         run_episode(env, agent, seed=traffic_seed, epsilon=epsilon_at(episode), learn=True)
         if record_curve and (episode + 1) % c["curve_every"] == 0:
-            curve.append(evaluate(agent, c["curve_episode_seeds"], c["demand"])["avg_queue"])
+            curve.append(evaluate(agent, c["curve_episode_seeds"], c["demand"], env_cls)["avg_queue"])
     return agent.q, curve
 
 
