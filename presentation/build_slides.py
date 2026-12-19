@@ -9,6 +9,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 R = json.load(open(os.path.join(ROOT, "results", "results.json")))
 M = R["demands"]["rush_flip"]
 q, a, f = M["Q-learning"], M["Actuated rule (tuned)"], M["Fixed-time (tuned)"]
+G = json.load(open(os.path.join(ROOT, "results", "regime_feature.json")))["budgets"]
 fig = lambda name: f"file://{ROOT}/figures/{name}"
 
 slides = [
@@ -19,9 +20,9 @@ slides = [
     """<h2>Team and roles</h2><table class="res">
     <tr><th>Member</th><th>Responsible for</th><th>Presents</th></tr>
     <tr><td>Suleimen Madi</td><td>Problem formulation, MDP and environment, tests</td><td>Problem · MDP</td></tr>
-    <tr><td>Zhaxybayev Aibar</td><td>Baselines, grid-search tuning, evaluation protocol</td><td>Algorithm and baselines</td></tr>
-    <tr><td>Tursynkhan Alikhan</td><td>Figures, generalisation and γ experiments, report and slides</td><td>Learned policy · robustness · limitations</td></tr>
-    <tr><td>Mukhamedali Daniyaruly</td><td>Q-learning agent and training, experiment pipeline, live demo</td><td>Results · learning curve · live demo</td></tr></table>
+    <tr><td>Zhaxybayev Aibar</td><td>Baselines, grid-search tuning, evaluation protocol</td><td>Algorithm · results · delay chart</td></tr>
+    <tr><td>Tursynkhan Alikhan</td><td>Figures, generalisation and γ experiments, report and slides</td><td>Learning curve · learned policy · demand flip · robustness · limitations</td></tr>
+    <tr><td>Mukhamedali Daniyaruly</td><td>Q-learning agent and training, experiment pipeline, live demo</td><td>Decision moment · regime feature · live demo</td></tr></table>
     <p class="note">All four members reviewed the whole project and can answer questions on any part</p>""",
 
     """<h2>Problem: when should the light switch?</h2>
@@ -89,10 +90,16 @@ slides = [
     <p class="note">Unseen demand: Q-learning still best, fixed plan fails on N-S heavy (23.0) ·
     γ = 0 is myopic (5.72), γ = 0.99 is too slow to learn in a table (14.1), γ = 0.9 → 4.98</p>""",
 
+    f"""<h2>Follow-up: does knowing the demand regime help?</h2><img class="big" style="max-height:100mm" src="{fig('fig7_regime_feature.png')}">
+    <p class="note">One extra state bit: before / after the flip (1,620 → 3,240 states) · 3,000 episodes:
+    {G['3000']['base_mean']:.2f} vs {G['3000']['regime_mean']:.2f} ± {G['3000']['regime_std']:.2f} ·
+    6,000 episodes: {G['6000']['base_mean']:.2f} vs {G['6000']['regime_mean']:.2f}<br>
+    The bigger table learns more slowly and, with enough training, ties: the aliasing is real but costs little here</p>""",
+
     """<h2>Limitations and next steps</h2><div class="cols"><div><h3>Limitations</h3><ul>
     <li>Simplified simulator: 1 intersection, no turns or pedestrians</li>
     <li>Hand-made state bins; rare states poorly learned</li>
-    <li>State hides the demand regime: same queues, different future arrivals before / after the flip</li>
+    <li>State hides the demand regime (partially observable); adding it did not help here</li>
     <li>Trained on one demand pattern</li>
     <li>Baselines only as good as their grid search</li></ul></div>
     <div><h3>Next steps</h3><ul>
@@ -101,14 +108,14 @@ slides = [
     <li>Several intersections (multi-agent RL)</li>
     <li>Fairness term: penalise the longest wait</li></ul></div></div>""",
 
-    """<div class="title"><h1>Live demo</h1><p class="sub"><code>python demo.py</code></p>
+    """<div class="title"><h1>Live demo</h1><p class="sub"><code>python -m scripts.demo</code></p>
     <p>Same random traffic → fixed-time · actuated rule · Q-learning</p><p class="sub" style="margin-top:40px">Thank you, questions?</p></div>""",
 ]
 
 frame = os.path.join(HERE, "demo_frame.png")
 from PIL import Image
-im = Image.open(os.path.join(ROOT, "demo", "demo.gif")); im.seek(250); im.convert("RGB").save(frame)
-slides[1] = slides[1].replace("DEMO_FRAME", f"file://{frame}")
+im = Image.open(os.path.join(ROOT, "figures", "demo.gif")); im.seek(250); im.convert("RGB").save(frame)
+slides = [s.replace("DEMO_FRAME", f"file://{frame}") for s in slides]
 
 CSS = """@page{size:338.7mm 190.5mm;margin:0}*{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1b1b1b}
