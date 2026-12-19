@@ -9,6 +9,7 @@ would switch while the agent keeps the green.
 """
 import argparse
 import json
+from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -23,13 +24,14 @@ LANE = 0.35         # offset of a lane from the road centre line
 # for lanes N, S, E, W: direction in which the queue grows away from the box, and the lane offset
 QUEUE_DIRECTION = [(0, 1), (0, -1), (1, 0), (-1, 0)]
 LANE_OFFSET = [(-LANE, 0), (LANE, 0), (0, LANE), (0, -LANE)]
+HERE = Path(__file__).resolve().parent   # so the demo runs from any working directory
 
 
 def load_controllers(seed):
-    with open("results/baselines.json") as f:
+    with open(HERE / "results/baselines.json") as f:
         best = json.load(f)
     agent = QLearningAgent()
-    agent.q = np.load(f"models/q_table_seed{seed}.npy")
+    agent.q = np.load(HERE / f"models/q_table_seed{seed}.npy")
     return [("Fixed-time (tuned)", FixedTimePolicy(*best["fixed_time"]["params"])),
             ("Actuated rule (tuned)", ActuatedPolicy(*best["actuated"]["params"])),
             (f"Q-learning (seed {seed})", agent)]
