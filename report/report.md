@@ -76,7 +76,7 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 
 * **Simplified simulator.** There is one intersection, two phases, no turning movements or pedestrians, one car per lane per step and Bernoulli arrivals. A next step would be a microscopic simulator such as SUMO.
 * **Hand-made discretisation.** The bins were designed by hand. Queues within a bin look the same to the agent, and rare states (e.g. very long queues) are poorly learned. Fig. 4 shows only the reached states for this reason. DQN on raw queues would remove the bins.
-* **The state does not show the demand regime.** The same queue observation implies different future arrivals before the flip (N-S rush, p = 0.40 on N-S) and after it (p = 0.40 on E-W). For example, 3 cars on a green N-S axis will be refilled quickly before the flip but not after it. The table cannot tell these apart, so the problem is partially observable and Q-learning learns one action per state, averaged over both regimes. Adding the episode half, or a recent arrival-rate estimate, to the state would remove this aliasing.
+* **The state does not show the demand regime.** The same queue observation implies different future arrivals before the flip (N-S rush, p = 0.40 on N-S) and after it (p = 0.40 on E-W). For example, 3 cars on a green N-S axis will be refilled quickly before the flip but not after it. The table cannot tell these apart, so the problem is partially observable and Q-learning learns one action per state, averaged over both regimes. Adding the episode half, or a recent arrival-rate estimate, to the state would remove this aliasing. We tested the first option after submission (`scripts/regime_feature.py`, Fig. 7 in the repository): with one regime bit (3,240 states) the agent gets 5.42 ± 0.70 at 3,000 training episodes and 5.03 ± 0.16 at 6,000, against 4.91 ± 0.14 and 4.98 ± 0.25 without it. The bit does not help: the larger table learns more slowly, and with enough training the two are equal within noise. The aliasing is real but costs little in this scenario.
 * **Fixed demand model.** The agent is trained on one demand pattern. It transferred to two others here, but much heavier or more irregular traffic was not tested.
 * **Tuning budget.** The comparison is fair only within the grids searched. A richer actuated rule (e.g. max-pressure or gap-out logic) might close the 10 % gap.
 * **Statistics.** The baselines are deterministic given the traffic, so their only variability is over episodes. Q-learning's variability across seeds is small (std 0.14), but 10 seeds and 100 episodes are still a finite sample.
@@ -86,7 +86,7 @@ Settings: α = 0.1, **γ = 0.9**, Q initialised to 0, ε decays linearly from 1.
 
 | Member | Student ID | Contribution |
 |---|---|---|
-| Suleimen Madi | 23B030398 | Problem formulation and MDP design: environment (`traffic_env.py`), demand scenarios, unit tests |
+| Suleimen Madi | 23B030398 | Problem formulation and MDP design: environment (`traffic_rl/env.py`), demand scenarios, unit tests |
 | Zhaxybayev Aibar | 23B030353 | Baselines: fixed-time and actuated controllers, grid-search tuning, evaluation protocol |
 | Tursynkhan Alikhan | 23B030407 | Results analysis: figures, generalisation and γ experiments, report and slides |
 | Mukhamedali Daniyaruly | 23B031269 | Q-learning agent and training, multi-seed experiment pipeline, reproducibility, live demo |
