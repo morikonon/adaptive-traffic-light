@@ -1,6 +1,6 @@
 import numpy as np
 
-from traffic_env import KEEP, SWITCH, NS_GREEN, TrafficIntersectionEnv
+from traffic_rl.env import KEEP, SWITCH, NS_GREEN, TrafficIntersectionEnv
 
 QUEUE_BINS = np.array([1, 3, 5, 8, 12, 17, 24, 32])   # total queue on an axis (two lanes) -> 9 levels
 GREEN_BINS = np.array([3, 6, 10, 15])                  # steps since green started -> 5 levels

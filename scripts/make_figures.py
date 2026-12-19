@@ -1,14 +1,22 @@
-"""Draw every report figure from results/ and models/ (run after run_experiments.py)."""
+"""Draw every report figure from results/ and models/ (run after scripts.run_experiments).
+
+    python -m scripts.make_figures
+"""
 import json
-import os
+import sys
+from pathlib import Path
 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from traffic_env import TrafficIntersectionEnv, NS_GREEN, EW_GREEN
-from agents import (QLearningAgent, FixedTimePolicy, ActuatedPolicy, evaluate, discretize,
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv, NS_GREEN, EW_GREEN
+from traffic_rl.paths import RESULTS, MODELS, FIGURES
+from traffic_rl.agents import (QLearningAgent, FixedTimePolicy, ActuatedPolicy, evaluate, discretize,
                     QUEUE_BINS, GREEN_BINS)
 
 COLORS = {"Fixed-time (tuned)": "#d62728", "Actuated rule (tuned)": "#ff7f0e", "Q-learning": "#1f77b4"}
@@ -18,7 +26,7 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 
 def save(fig, name):
     fig.tight_layout()
-    fig.savefig(f"figures/{name}", dpi=160)
+    fig.savefig(FIGURES / name, dpi=160)
     plt.close(fig)
 
 
@@ -158,15 +166,15 @@ def robustness_and_gamma(R):
 
 
 def main():
-    with open("results/results.json") as f:
+    with open(RESULTS / "results.json") as f:
         R = json.load(f)
     tuned = R["baselines"]
     agent = QLearningAgent()
-    agent.q = np.load("models/q_table_seed0.npy")
+    agent.q = np.load(MODELS / "q_table_seed0.npy")
     controllers = {"Fixed-time (tuned)": FixedTimePolicy(*tuned["fixed_time"]["params"]),
                    "Actuated rule (tuned)": ActuatedPolicy(*tuned["actuated"]["params"]),
                    "Q-learning": agent}
-    os.makedirs("figures", exist_ok=True)
+    FIGURES.mkdir(exist_ok=True)
     learning_curve(R, controllers)
     comparison(R)
     episode_timeline(R, controllers)

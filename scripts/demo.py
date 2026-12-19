@@ -1,22 +1,27 @@
 """Live visual demo: the same traffic hits three controllers side by side.
 
-    python demo.py                      # live window
-    python demo.py --fps 4              # slower, to point at single decisions
-    python demo.py --save demo/demo.gif # record a GIF instead
+    python -m scripts.demo                          # live window
+    python -m scripts.demo --fps 4                  # slower, to point at single decisions
+    python -m scripts.demo --save figures/demo.gif  # record a GIF instead
 
 The Q-learning panel flags every moment where the tuned actuated rule, in the agent's own state,
 would switch while the agent keeps the green.
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-from traffic_env import TrafficIntersectionEnv, NS_GREEN, KEEP, SWITCH
-from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv, NS_GREEN, KEEP, SWITCH
+from traffic_rl.agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy
+from traffic_rl.paths import RESULTS, MODELS
 
 GAP = 0.65          # distance between queued cars
 ROAD = 1.0          # half-width of the box in the middle
@@ -24,14 +29,13 @@ LANE = 0.35         # offset of a lane from the road centre line
 # for lanes N, S, E, W: direction in which the queue grows away from the box, and the lane offset
 QUEUE_DIRECTION = [(0, 1), (0, -1), (1, 0), (-1, 0)]
 LANE_OFFSET = [(-LANE, 0), (LANE, 0), (0, LANE), (0, -LANE)]
-HERE = Path(__file__).resolve().parent   # so the demo runs from any working directory
 
 
 def load_controllers(seed):
-    with open(HERE / "results/baselines.json") as f:
+    with open(RESULTS / "baselines.json") as f:
         best = json.load(f)
     agent = QLearningAgent()
-    agent.q = np.load(HERE / f"models/q_table_seed{seed}.npy")
+    agent.q = np.load(MODELS / f"q_table_seed{seed}.npy")
     return [("Fixed-time (tuned)", FixedTimePolicy(*best["fixed_time"]["params"])),
             ("Actuated rule (tuned)", ActuatedPolicy(*best["actuated"]["params"])),
             (f"Q-learning (seed {seed})", agent)]

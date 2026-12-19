@@ -1,18 +1,23 @@
 """Full experiment: tune the baselines, train Q-learning on 10 seeds, evaluate everything on
 held-out traffic, test unseen demand patterns and run a discount-factor ablation.
 
-    python run_experiments.py      # about 4 minutes on an 8-core laptop CPU
+    python -m scripts.run_experiments      # about 4 minutes on an 8-core laptop CPU
 """
 import itertools
 import json
-import os
+import sys
 import time
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
 
-from traffic_env import TrafficIntersectionEnv
-from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy, RandomPolicy, run_episode, evaluate
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv
+from traffic_rl.agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy, RandomPolicy, run_episode, evaluate
+from traffic_rl.paths import RESULTS, MODELS
 
 CONFIG = {
     "demand": "rush_flip",
@@ -126,8 +131,8 @@ def results_table(block):
 def main():
     t0 = time.time()
     c = CONFIG
-    os.makedirs("results", exist_ok=True)
-    os.makedirs("models", exist_ok=True)
+    RESULTS.mkdir(exist_ok=True)
+    MODELS.mkdir(exist_ok=True)
 
     # Q-learning runs in worker processes while the baselines are tuned in this one
     ablation_jobs = [(seed, g) for g in c["gamma_ablation"] if g != c["gamma"] for seed in c["ablation_seeds"]]
@@ -138,11 +143,11 @@ def main():
         training, ablation = training.get(), ablation.get()
     print(f"training + tuning done in {time.time() - t0:.0f}s")
 
-    with open("results/baselines.json", "w") as f:
+    with open(RESULTS / "baselines.json", "w") as f:
         json.dump(tuned, f, indent=2)
     q_tables = [q for q, _ in training]
     for seed, q in zip(c["train_seeds"], q_tables):
-        np.save(f"models/q_table_seed{seed}.npy", q)
+        np.save(MODELS / f"q_table_seed{seed}.npy", q)
 
     results = {"config": c, "baselines": tuned, "demands": {}}
     for demand in [c["demand"]] + c["other_demands"]:
@@ -157,10 +162,10 @@ def main():
         ablation_results.setdefault(str(g), []).append(score)
     results["gamma_ablation"] = ablation_results
 
-    with open("results/results.json", "w") as f:
+    with open(RESULTS / "results.json", "w") as f:
         json.dump(results, f, indent=1)
     table = results_table(results["demands"][c["demand"]])
-    with open("results/results_table.md", "w") as f:
+    with open(RESULTS / "results_table.md", "w") as f:
         f.write(table + "\n\nQ-learning: mean ± std over 10 training seeds; "
                         "every controller is evaluated on the same 100 held-out episodes.\n")
 

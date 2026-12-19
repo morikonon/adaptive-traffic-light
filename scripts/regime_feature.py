@@ -7,19 +7,25 @@ the main run: 10 training seeds, the same training traffic, epsilon schedule and
 and the same 100 held-out evaluation episodes. Because the bigger table sees each state half as
 often, both agents are also compared with twice the training budget.
 
-    python regime_feature.py      # about 8 minutes; needs results/ and models/ from run_experiments.py
+    python -m scripts.regime_feature      # about 8 minutes; needs results/ and models/ from scripts.run_experiments
 """
 import json
+import sys
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from traffic_env import TrafficIntersectionEnv
-from agents import QLearningAgent, STATE_SHAPE, discretize
-from run_experiments import CONFIG, train_q
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv
+from traffic_rl.agents import QLearningAgent, STATE_SHAPE, discretize
+from traffic_rl.paths import RESULTS, MODELS, FIGURES
+from scripts.run_experiments import CONFIG, train_q
 
 
 class RegimeEnv(TrafficIntersectionEnv):
@@ -91,10 +97,10 @@ def main():
     with Pool() as pool:
         trained = dict(zip(jobs, pool.map(train, jobs)))
 
-    with open("results/results.json") as f:
+    with open(RESULTS / "results.json") as f:
         main_results = json.load(f)
     rule = main_results["demands"][CONFIG["demand"]]["Actuated rule (tuned)"]["mean"]["avg_queue"]
-    saved = [(np.load(f"models/q_table_seed{k}.npy"), main_results["learning_curves"]["curves"][k]) for k in seeds]
+    saved = [(np.load(MODELS / f"q_table_seed{k}.npy"), main_results["learning_curves"]["curves"][k]) for k in seeds]
 
     out = {"description": "Q-learning with an extra state bit for the demand regime (before / after the flip)",
            "states": int(np.prod(RegimeAgent.state_shape)), "actuated_rule": rule, "budgets": {}}
@@ -116,7 +122,7 @@ def main():
         print("first half  base / regime:", round(block["first_half"]["base"], 2), round(block["first_half"]["regime"], 2))
         print("second half base / regime:", round(block["second_half"]["base"], 2), round(block["second_half"]["regime"], 2))
 
-    with open("results/regime_feature.json", "w") as f:
+    with open(RESULTS / "regime_feature.json", "w") as f:
         json.dump(out, f, indent=1)
     draw(out)
 
@@ -148,7 +154,7 @@ def draw(out):
     bx.set_ylabel("Avg queue (veh), 100 held-out episodes"); bx.set_title("Mean ± std over 10 seeds", fontsize=10)
     bx.legend(fontsize=8, loc="upper left")
     fig.tight_layout()
-    fig.savefig("figures/fig7_regime_feature.png", dpi=160)
+    fig.savefig(FIGURES / "fig7_regime_feature.png", dpi=160)
 
 
 if __name__ == "__main__":

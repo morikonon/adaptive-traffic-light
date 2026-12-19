@@ -1,8 +1,17 @@
-"""Sanity checks for the environment and agents. Run: python tests.py"""
+"""Sanity checks for the environment and agents.
+
+    python -m tests.test_traffic_rl        # or: python -m pytest tests
+"""
+import sys
+from pathlib import Path
+
 import numpy as np
 
-from traffic_env import TrafficIntersectionEnv, KEEP, SWITCH, NS_GREEN, EW_GREEN
-from agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy, discretize, run_episode
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv, KEEP, SWITCH, NS_GREEN, EW_GREEN
+from traffic_rl.agents import QLearningAgent, FixedTimePolicy, ActuatedPolicy, discretize, run_episode
 
 
 def no_arrivals_env(**kw):

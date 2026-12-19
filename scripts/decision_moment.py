@@ -4,18 +4,24 @@ Follows the Q-learning agent through the demo episode. At every step where the a
 switch but the agent keeps the green, it estimates the expected waiting over the next 40 s for both
 choices from that exact state (500 random futures each, the agent's policy afterwards).
 
-    python decision_moment.py            # prints all moments, draws figures/fig6_decision_moment.png
+    python -m scripts.decision_moment      # prints all moments, draws figures/fig6_decision_moment.png
 """
 import copy
 import json
+import sys
+from pathlib import Path
 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from traffic_env import TrafficIntersectionEnv, KEEP, SWITCH, NS_GREEN
-from agents import QLearningAgent, ActuatedPolicy
+if not __package__:   # also allow `python scripts/x.py` and the IDE Run button
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from traffic_rl.env import TrafficIntersectionEnv, KEEP, SWITCH, NS_GREEN
+from traffic_rl.agents import QLearningAgent, ActuatedPolicy
+from traffic_rl.paths import RESULTS, MODELS, FIGURES
 
 EPISODE_SEED = 500_000
 FUTURES = 500
@@ -84,21 +90,21 @@ def draw(moment, moments):
             f"switching would have been better in {len(moments) - keep_better}.",
             fontsize=9, va="top", family="monospace")
     fig.tight_layout()
-    fig.savefig("figures/fig6_decision_moment.png", dpi=160)
+    fig.savefig(FIGURES / "fig6_decision_moment.png", dpi=160)
 
 
 def main():
-    with open("results/baselines.json") as f:
+    with open(RESULTS / "baselines.json") as f:
         rule = ActuatedPolicy(*json.load(f)["actuated"]["params"])
     agent = QLearningAgent()
-    agent.q = np.load("models/q_table_seed0.npy")
+    agent.q = np.load(MODELS / "q_table_seed0.npy")
     moments = find_moments(agent, rule)
     for m in moments:
         print(f"t = {m['time_s']:3d} s  queues N,S,E,W = {m['obs'][:4]}  "
               f"keep {m['keep']:6.1f}  switch {m['switch']:6.1f}  veh·s over 40 s")
     shown = max(moments, key=lambda m: m["switch"] - m["keep"] if m["time_s"] < 200 else -1)
     draw(shown, moments)
-    with open("results/decision_moments.json", "w") as f:
+    with open(RESULTS / "decision_moments.json", "w") as f:
         json.dump({"episode_seed": EPISODE_SEED, "futures": FUTURES, "horizon_steps": HORIZON,
                    "shown_time_s": shown["time_s"], "moments": moments}, f, indent=1)
     print(f"shown in figures/fig6_decision_moment.png: t = {shown['time_s']} s")
