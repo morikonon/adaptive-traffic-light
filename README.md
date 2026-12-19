@@ -5,7 +5,7 @@ and is compared against the controllers used in practice: a fixed-time plan and 
 
 **CSCI3235 Reinforcement Learning · Endterm / Final project** · Team of 4: Suleimen Madi (23B030398) · Zhaxybayev Aibar (23B030353) · Tursynkhan Alikhan (23B030407) · Mukhamedali Daniyaruly (23B031269)
 
-![Live demo: the same traffic hits three controllers](demo/demo.gif)
+![Live demo: the same traffic hits three controllers](figures/demo.gif)
 
 ## Results
 
@@ -56,37 +56,45 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Run every command from the project root. `python scripts/demo.py` or the IDE's Run button work as well.
+
 | Command | What it does | Time |
 |---|---|---|
-| `python tests.py` | 8 sanity checks of the environment and the agent | < 1 s |
-| `python demo.py` | live demo window: fixed-time vs actuated rule vs Q-learning | 30 s |
-| `python run_experiments.py` | tunes baselines, trains 10 agents and the γ ablation, evaluates everything | ~4 min (8 cores) |
-| `python make_figures.py` | redraws `figures/` from the saved results | ~10 s |
-| `python decision_moment.py` | finds where the agent keeps green but the rule would switch, and estimates the cost of each choice (fig6) | ~1 min |
+| `python -m tests.test_traffic_rl` | 8 sanity checks of the environment and the agent | < 1 s |
+| `python -m scripts.demo` | live demo window: fixed-time vs actuated rule vs Q-learning | 30 s |
+| `python -m scripts.run_experiments` | tunes baselines, trains 10 agents and the γ ablation, evaluates everything | ~4 min (8 cores) |
+| `python -m scripts.make_figures` | redraws fig1–fig5 from the saved results | ~10 s |
+| `python -m scripts.decision_moment` | finds where the agent keeps green but the rule would switch, and estimates the cost of each choice (fig6) | ~1 min |
+| `python -m scripts.regime_feature` | adds a demand-regime bit to the state and compares it with the main agent (fig7) | ~8 min |
 
-The trained Q-tables and all results are already included, so `demo.py` and `make_figures.py` work without retraining.
+The trained Q-tables and all results are already included, so the demo and the figures work without retraining.
 
 Demo options:
 - `--agent-seed 3` shows the agent trained with seed 3.
 - `--episode-seed 500007` runs it on different traffic.
-- `--save demo/demo.gif` records a GIF instead of opening a window.
+- `--fps 4` slows it down to follow single decisions.
+- `--save figures/demo.gif` records a GIF instead of opening a window.
 
 ## Project structure
 
 ```
-traffic_env.py        intersection MDP as a Gymnasium environment
-agents.py             state discretisation, Q-learning, fixed-time / actuated / random baselines
-run_experiments.py    full experiment; every setting is in CONFIG
-make_figures.py       report figures
-decision_moment.py    keep-vs-switch analysis at the moments the agent and the rule disagree
-demo.py               live visual demonstration
-tests.py              sanity checks
-results/              results.json (every number, per seed and per episode), results_table.md, baselines.json
-models/               the 10 trained Q-tables (q_table_seed0.npy … q_table_seed9.npy)
-figures/              fig1–fig5 used in the report
-report/               report.pdf, its source report.md and build_report.py
-presentation/         slides.pdf for the final defence and build_slides.py
-demo/demo.gif         recorded demo (backup)
+traffic_rl/                  the library
+├── env.py                   intersection MDP as a Gymnasium environment
+├── agents.py                state discretisation, Q-learning, fixed-time / actuated / random baselines
+└── paths.py                 locations of results/, models/ and figures/
+scripts/                     everything you run
+├── run_experiments.py       main experiment; every setting is in CONFIG
+├── make_figures.py          report figures fig1–fig5
+├── decision_moment.py       keep-vs-switch analysis where the agent and the rule disagree (fig6)
+├── regime_feature.py        follow-up: does a demand-regime feature help? (fig7)
+└── demo.py                  live visual demonstration
+tests/test_traffic_rl.py     sanity checks
+results/                     every number: results.json (per seed and per episode), results_table.md,
+                             baselines.json, decision_moments.json, regime_feature.json, train_log.txt
+models/                      the 10 trained Q-tables (q_table_seed0.npy … q_table_seed9.npy)
+figures/                     fig1–fig7 and the recorded demo (demo.gif)
+report/                      report.pdf, its source report.md and build_report.py
+presentation/                slides.pdf for the final defence and build_slides.py
 ```
 
 ## Experiments
@@ -97,23 +105,31 @@ demo/demo.gif         recorded demo (backup)
 2. **Main run.** Q-learning is trained with 10 seeds, then the greedy policies are evaluated on 100 held-out episodes.
 3. **Generalisation.** The same trained agents and tuned baselines are run on unseen demand: balanced, and constant N-S heavy.
 4. **Ablation.** γ ∈ {0, 0.9, 0.99} with 5 seeds each. γ = 0 is myopic and γ = 0.99 learns too slowly in a table.
+5. **Demand-regime feature** (follow-up). One extra state bit says whether the demand flip has happened (1,620 → 3,240 states). Same seeds, traffic and evaluation episodes.
 
 | Avg queue on unseen demand | Fixed-time | Actuated | Q-learning |
 |---|---|---|---|
 | balanced | 7.98 | 7.08 | **5.85 ± 0.26** |
 | N-S heavy | 22.97 | 5.21 | **4.86 ± 0.24** |
 
+| Avg queue, 100 held-out episodes | 3,000 training episodes | 6,000 training episodes |
+|---|---|---|
+| Q-learning | **4.91 ± 0.14** | 4.98 ± 0.25 |
+| Q-learning + regime bit | 5.42 ± 0.70 | 5.03 ± 0.16 |
+
+The regime bit does not help. With the same budget each of the twice as many states is visited half as often, so learning is slower and less stable. With double the budget the two agents are equal within noise. With the bit the agent does act differently before and after the flip, in about 14 % of decisions (4 seeds, 6,000 episodes), but mostly in close calls where the keep-vs-switch Q-gap is about half the usual one. The aliasing is real but costs little in this scenario.
+
 ## Reproducibility
 
 - Training run k (k = 0…9) uses agent seed k and traffic seeds `10,000,000 · (k + 1) + episode`.
 - Tuning uses episode seeds 1000–1029. Evaluation uses 500000–500099, which are never used for training or tuning.
-- Running `run_experiments.py` twice gives bit-identical `results/results.json` and Q-tables.
+- Running `scripts.run_experiments` twice gives bit-identical `results/results.json` and Q-tables.
 
 ## Limitations
 
 - **Simulator.** It is simplified: one intersection, two phases, no turning traffic or pedestrians.
 - **State bins.** They are hand-made. Rare states such as very long queues are poorly learned.
-- **Hidden demand regime.** The state has no time or arrival-rate feature, so the same queues mean different future arrivals before and after the demand flip. The task is partially observable, and the agent learns one action averaged over both regimes.
+- **Hidden demand regime.** The state has no time or arrival-rate feature, so the same queues mean different future arrivals before and after the demand flip. The task is partially observable, and the agent learns one action averaged over both regimes. Adding a regime bit did not improve the result (experiment 5), so this costs little here, but it could matter under sharper or more frequent demand changes.
 - **Training demand.** The agent is trained on one demand pattern; much heavier or irregular traffic is untested.
 - **Baselines.** They are only as strong as their search grids.
 - **Next steps.** SUMO simulation, DQN or PPO on raw queues, and several intersections (multi-agent RL).
@@ -124,14 +140,14 @@ More detail is in the [report](report/report.pdf).
 
 | Member | Student ID | Contribution |
 |---|---|---|
-| Suleimen Madi | 23B030398 | Problem formulation and MDP design: environment (`traffic_env.py`), demand scenarios, unit tests |
+| Suleimen Madi | 23B030398 | Problem formulation and MDP design: environment (`traffic_rl/env.py`), demand scenarios, unit tests |
 | Zhaxybayev Aibar | 23B030353 | Baselines: fixed-time and actuated controllers, grid-search tuning, evaluation protocol |
 | Tursynkhan Alikhan | 23B030407 | Results analysis: figures, generalisation and γ experiments, report and slides |
 | Mukhamedali Daniyaruly | 23B031269 | Q-learning agent and training, multi-seed experiment pipeline, reproducibility, live demo |
 
 All four members reviewed the whole project and can explain every part of it for the final defence.
 
-The Endterm submission is this repository. At the Final the team presents and defends the same project with a live demo (`python demo.py`) and the slides in `presentation/slides.pdf`.
+The Endterm submission is this repository. At the Final the team presents and defends the same project with a live demo (`python -m scripts.demo`) and the slides in `presentation/slides.pdf`.
 
 ## AI use
 
