@@ -19,10 +19,10 @@ slides = [
 
     """<h2>Team and roles</h2><table class="res">
     <tr><th>Member</th><th>Responsible for</th><th>Presents</th></tr>
-    <tr><td>Suleimen Madi</td><td>Problem formulation, MDP and environment, tests</td><td>Problem · MDP</td></tr>
-    <tr><td>Zhaxybayev Aibar</td><td>Baselines, grid-search tuning, evaluation protocol</td><td>Algorithm · results · delay chart</td></tr>
-    <tr><td>Tursynkhan Alikhan</td><td>Figures, generalisation and γ experiments, report and slides</td><td>Learning curve · learned policy · demand flip · robustness · limitations</td></tr>
-    <tr><td>Mukhamedali Daniyaruly</td><td>Q-learning agent and training, experiment pipeline, live demo</td><td>Decision moment · regime feature · live demo</td></tr></table>
+    <tr><td>Suleimen Madi</td><td>Problem formulation, MDP and environment, tests</td><td>1–4: Problem · MDP</td></tr>
+    <tr><td>Mukhamedali Daniyaruly</td><td>Q-learning agent and training, experiment pipeline, live demo</td><td>5–11: Algorithm · results · learned policy · decision moment · live demo</td></tr>
+    <tr><td>Zhaxybayev Aibar</td><td>Baselines, grid-search tuning, evaluation protocol</td><td>12–13: Demand flip · robustness and γ</td></tr>
+    <tr><td>Tursynkhan Alikhan</td><td>Figures, generalisation and γ experiments, report and slides</td><td>14–16: Regime feature · limitations · questions</td></tr></table>
     <p class="note">All four members reviewed the whole project and can answer questions on any part</p>""",
 
     """<h2>Problem: when should the light switch?</h2>
@@ -109,12 +109,17 @@ slides = [
     <li>Fairness term: penalise the longest wait</li></ul></div></div>""",
 
     """<div class="title"><h1>Live demo</h1><p class="sub"><code>python -m scripts.demo</code></p>
-    <p>Same random traffic → fixed-time · actuated rule · Q-learning</p><p class="sub" style="margin-top:40px">Thank you, questions?</p></div>""",
+    <p>Same random traffic → fixed-time · actuated rule · Q-learning</p></div>""",
 ]
 
 frame = os.path.join(HERE, "demo_frame.png")
 from PIL import Image
 im = Image.open(os.path.join(ROOT, "figures", "demo.gif")); im.seek(250); im.convert("RGB").save(frame)
+# talk order: Madi 1-4, Mukhamedali 5-11 (live demo follows the decision moment), Aibar 12-13, Alikhan 14-16
+demo = slides.pop(14)
+slides.insert(10, demo)
+slides.append("""<div class="title"><h1>Thank you</h1><p class="sub">Questions?</p>
+    <p>github.com/morikonon/adaptive-traffic-light</p></div>""")
 slides = [s.replace("DEMO_FRAME", f"file://{frame}") for s in slides]
 
 CSS = """@page{size:338.7mm 190.5mm;margin:0}*{box-sizing:border-box}
